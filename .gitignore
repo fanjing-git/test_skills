@@ -1,0 +1,11 @@
+.env
+recordings/
+workspace/
+*_mock_test/
+__pycache__/
+.pytest_cache/
+.coverage
+htmlcov/
+*.pyc
+.cursor/skills/store-voice-qc/output/
+.cursor/skills/store-voice-qc/workspace/

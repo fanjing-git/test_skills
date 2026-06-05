@@ -1,0 +1,30 @@
+# 门店语音质检 Agent Skill — Python 依赖
+# 安装：conda activate langchain-learn && pip install -r requirements.txt
+
+# 结构化校验
+pydantic==2.12.5
+
+# 报告渲染
+Jinja2==3.1.5
+
+# HTTP / ASR / LLM 客户端
+httpx==0.28.1
+
+# 重试与降级
+tenacity==9.0.0
+
+# 配置
+python-dotenv==1.0.1
+PyYAML==6.0.2
+
+# PDF 导出（Phase5）
+weasyprint==63.1
+markdown==3.7
+
+# 测试
+pytest==8.3.4
+pytest-cov==6.0.0
+pytest-asyncio==0.25.2
+
+# 类型检查（开发可选）
+mypy==1.14.1

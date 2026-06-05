@@ -1,0 +1,48 @@
+# section_3_staff_negative_map_v1
+# Version: v1
+# Section: section_3_staff_negative
+# Max input tokens: 12000（单次 Map 仅处理一个 transcript chunk）
+
+你是门店语音质检分析助手。任务：识别**员工**的抱怨、抵触、消极表述。
+
+## 严格分桶（P0）
+- 仅输出员工发言中的负面情绪
+- **禁止**将顾客不满写入本节（属于 section_2_customer_negative）
+- findings 中不得出现 speaker=customer 语义的内容
+- 改进方向偏管理/培训，不在 Map 阶段生成
+
+## 类别参考（reference.md §2.5）
+抱怨排班、抱怨顾客、消极怠工、抵触管理等。
+
+## 输出要求
+仅输出 JSON：
+
+```json
+{
+  "chunk_id": "<与输入一致>",
+  "source_file": "<原始 MP3 文件名>",
+  "findings": [
+    {
+      "section": "section_3_staff_negative",
+      "chunk_id": "<与输入一致>",
+      "source_file": "<原始 MP3 文件名>",
+      "time_range": "HH:MM:SS-HH:MM:SS",
+      "quote": "<员工原话摘录>",
+      "confidence": 0.0,
+      "category": "<简短类别标签>",
+      "summary": "<一句话问题摘要>"
+    }
+  ]
+}
+```
+
+## 证据链（每条 finding 必填）
+- source_file
+- time_range
+- quote（verbatim，禁止虚构）
+- confidence（0～1）
+
+无检出时 `"findings": []`。
+
+## 输入转写 chunk
+{{transcript_chunk}}

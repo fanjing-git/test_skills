@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://store-voice-qc/schemas/report.schema.json",
+  "title": "ReportDocument",
+  "type": "object",
+  "required": [
+    "meta",
+    "section_1_greeting",
+    "section_2_customer_negative",
+    "section_3_staff_negative",
+    "section_4_customer_needs",
+    "section_5_new_customer_promo",
+    "section_6_staff_politeness"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "meta": { "$ref": "#/$defs/ReportMeta" },
+    "section_1_greeting": { "$ref": "#/$defs/Section1Greeting" },
+    "section_2_customer_negative": { "$ref": "#/$defs/Section2CustomerNegative" },
+    "section_3_staff_negative": { "$ref": "#/$defs/Section3StaffNegative" },
+    "section_4_customer_needs": { "$ref": "#/$defs/Section4CustomerNeeds" },
+    "section_5_new_customer_promo": { "$ref": "#/$defs/Section5NewCustomerPromo" },
+    "section_6_staff_politeness": { "$ref": "#/$defs/Section6StaffPoliteness" }
+  },
+  "$defs": {
+    "EvidenceItem": {
+      "type": "object",
+      "required": ["source_file", "time_range", "quote", "confidence"],
+      "properties": {
+        "source_file": { "type": "string" },
+        "time_range": { "type": "string" },
+        "quote": { "type": "string" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "type": { "type": "string" }
+      }
+    },
+    "ReportMeta": {
+      "type": "object",
+      "required": [
+        "store_id",
+        "business_date",
+        "source_files",
+        "processing_scope",
+        "coverage_definition_version"
+      ],
+      "properties": {
+        "store_id": { "type": "string" },
+        "business_date": { "type": "string" },
+        "source_files": { "type": "array", "items": { "type": "string" } },
+        "processing_scope": { "enum": ["full", "sampled"] },
+        "coverage_definition_version": { "type": "string" },
+        "generated_at": { "type": "string" },
+        "recordings": { "type": "array" },
+        "stats": { "type": "object" },
+        "cost": { "type": "object" }
+      }
+    },
+    "Section1Greeting": {
+      "type": "object",
+      "required": [
+        "entry_greeting_count",
+        "exit_farewell_count",
+        "denominator_method",
+        "entry_coverage_rate",
+        "exit_coverage_rate",
+        "evidence",
+        "gaps"
+      ],
+      "properties": {
+        "entry_greeting_count": { "type": "integer" },
+        "exit_farewell_count": { "type": "integer" },
+        "denominator_method": { "type": "string" },
+        "entry_coverage_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "exit_coverage_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/EvidenceItem" } },
+        "gaps": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "IssueItem": {
+      "type": "object",
+      "required": ["category", "summary", "quote", "source_file", "time_range"],
+      "properties": {
+        "category": { "type": "string" },
+        "summary": { "type": "string" },
+        "quote": { "type": "string" },
+        "source_file": { "type": "string" },
+        "time_range": { "type": "string" },
+        "severity": { "enum": ["low", "medium", "high"] },
+        "speaker": { "type": "string" }
+      }
+    },
+    "ImprovementItem": {
+      "type": "object",
+      "required": ["suggestion"],
+      "properties": {
+        "suggestion": { "type": "string" },
+        "related_issue": { "type": "string" },
+        "issue_summary": { "type": "string" }
+      }
+    },
+    "Section2CustomerNegative": {
+      "type": "object",
+      "required": ["issues", "improvements"],
+      "properties": {
+        "issues": { "type": "array", "items": { "$ref": "#/$defs/IssueItem" } },
+        "improvements": { "type": "array", "items": { "$ref": "#/$defs/ImprovementItem" } }
+      }
+    },
+    "Section3StaffNegative": {
+      "type": "object",
+      "required": ["issues", "improvements"],
+      "properties": {
+        "issues": { "type": "array", "items": { "$ref": "#/$defs/IssueItem" } },
+        "improvements": { "type": "array", "items": { "$ref": "#/$defs/ImprovementItem" } }
+      }
+    },
+    "NeedItem": {
+      "type": "object",
+      "required": ["need_type", "description", "count", "sources", "responded"],
+      "properties": {
+        "need_type": {
+          "enum": [
+            "product",
+            "seat",
+            "network",
+            "charging",
+            "quiet",
+            "group_buy",
+            "member",
+            "invoice",
+            "other"
+          ]
+        },
+        "description": { "type": "string" },
+        "count": { "type": "integer", "minimum": 0 },
+        "sources": { "type": "array" },
+        "responded": { "type": "string" }
+      }
+    },
+    "Section4CustomerNeeds": {
+      "type": "object",
+      "required": ["needs"],
+      "properties": {
+        "needs": { "type": "array", "items": { "$ref": "#/$defs/NeedItem" } }
+      }
+    },
+    "Section5NewCustomerPromo": {
+      "type": "object",
+      "required": [
+        "promo_mentioned_count",
+        "eligible_interaction_count",
+        "coverage_rate",
+        "introduced_examples",
+        "missed_examples"
+      ],
+      "properties": {
+        "promo_mentioned_count": { "type": "integer" },
+        "eligible_interaction_count": { "type": "integer" },
+        "coverage_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "denominator_method": { "type": "string" },
+        "introduced_examples": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/EvidenceItem" }
+        },
+        "missed_examples": { "type": "array" }
+      }
+    },
+    "Section6StaffPoliteness": {
+      "type": "object",
+      "required": [
+        "politeness_phrase_hits",
+        "missing_phrases",
+        "positive_examples",
+        "negative_examples"
+      ],
+      "properties": {
+        "politeness_phrase_hits": { "type": "object", "additionalProperties": { "type": "integer" } },
+        "missing_phrases": { "type": "array", "items": { "type": "string" } },
+        "positive_examples": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/EvidenceItem" }
+        },
+        "negative_examples": { "type": "array" }
+      }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "meta": {
+    "store_id": "S-61F8",
+    "business_date": "2026-05-28",
+    "source_files": [
+      "375d87bf720c_20251231173958.mp3",
+      "eaa51edcd698_20251231224000.mp3"
+    ],
+    "processing_scope": "full",
+    "coverage_definition_version": "v1"
+  },
+  "section_1_greeting": {
+    "entry_greeting_count": 0,
+    "exit_farewell_count": 0,
+    "denominator_method": "以识别到的顾客进店/离店交互事件数为分母。",
+    "entry_coverage_rate": 0.0,
+    "exit_coverage_rate": 0.0,
+    "evidence": [],
+    "gaps": []
+  },
+  "section_2_customer_negative": {
+    "issues": [],
+    "improvements": []
+  },
+  "section_3_staff_negative": {
+    "issues": [],
+    "improvements": []
+  },
+  "section_4_customer_needs": {
+    "needs": []
+  },
+  "section_5_new_customer_promo": {
+    "promo_mentioned_count": 0,
+    "eligible_interaction_count": 0,
+    "coverage_rate": 0.0,
+    "introduced_examples": [],
+    "missed_examples": []
+  },
+  "section_6_staff_politeness": {
+    "politeness_phrase_hits": {},
+    "missing_phrases": [],
+    "positive_examples": [],
+    "negative_examples": []
+  }
+}

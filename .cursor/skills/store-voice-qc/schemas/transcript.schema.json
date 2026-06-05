@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://store-voice-qc/schemas/transcript.schema.json",
+  "title": "TranscriptChunk",
+  "type": "object",
+  "required": [
+    "chunk_id",
+    "source_file",
+    "start_sec",
+    "end_sec",
+    "absolute_time",
+    "text",
+    "segments"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "chunk_id": { "type": "string" },
+    "source_file": { "type": "string" },
+    "start_sec": { "type": "number", "minimum": 0 },
+    "end_sec": { "type": "number", "minimum": 0 },
+    "absolute_time": { "type": "string" },
+    "status": { "enum": ["pending", "done", "failed"] },
+    "text": { "type": "string" },
+    "segments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["start", "end", "text"],
+        "properties": {
+          "start": { "type": "number", "minimum": 0 },
+          "end": { "type": "number", "minimum": 0 },
+          "text": { "type": "string" },
+          "speaker": { "type": "string" }
+        }
+      }
+    }
+  }
+}

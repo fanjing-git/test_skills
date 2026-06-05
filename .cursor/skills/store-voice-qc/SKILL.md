@@ -69,7 +69,7 @@ Skill 位于项目 `.cursor/skills/store-voice-qc/`，Cursor 自动发现项目�
 - [x] **Phase3-3** tests/test_analyze_reduce.py（顾客/员工情绪分桶）
 - [x] **Phase4-1** 05_render_report.py + tests/test_render.py
 - [x] **Phase4-2** 06_validate_report.py + tests/test_validate.py
-- [ ] **Phase4-3** run_pipeline 01～06 端到端 Mock 测试 + examples.md
+- [x] **Phase4-3** run_pipeline 01～06 端到端 Mock 测试 + examples.md
 - [ ] **Phase5-1** 07_export_pdf.py（weasyprint）
 - [ ] **Phase5-2** 真实 2 段 MP3 全量跑通 + examples/sample_report.md
 - [ ] **Phase5-3** 第 2 次跑通验证 heading 结构一致 + sample_report.pdf（加分）

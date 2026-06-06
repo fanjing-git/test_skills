@@ -1,0 +1,12 @@
+.env
+config/.env
+recordings/
+workspace/
+output/
+output_run1/
+__pycache__/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.pyc

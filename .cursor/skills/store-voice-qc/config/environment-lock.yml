@@ -1,0 +1,10 @@
+﻿# 由 conda env export --from-history 生成（已移除 prefix 以便乙方复现）
+name: langchain-learn
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.12
+  - pip
+  - pango
+  - cairo

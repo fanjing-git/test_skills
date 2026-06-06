@@ -31,6 +31,7 @@ from scripts.lib.models import (
     NegativeExampleItem,
     PartialAnalysisBatch,
     PartialFinding,
+    ProcessingScope,
     RecordingFileMeta,
     RecordingMetaItem,
     ReportDocument,
@@ -396,6 +397,20 @@ def ReduceSection6(findings: list[PartialFinding]) -> dict[str, object]:
     }
 
 
+def ParseSynthesizePayload(content: str) -> tuple[list[ImprovementItem], list[ImprovementItem]]:
+    """Parse and validate synthesize-improvements JSON payload."""
+    payload = json.loads(content)
+    customer_improvements = [
+        ImprovementItem.model_validate(item)
+        for item in payload.get("customer_improvements", [])
+    ]
+    staff_improvements = [
+        ImprovementItem.model_validate(item)
+        for item in payload.get("staff_improvements", [])
+    ]
+    return customer_improvements, staff_improvements
+
+
 def RunSynthesizeImprovements(
     customer_issues: list[IssueItem],
     staff_issues: list[IssueItem],
@@ -416,23 +431,38 @@ def RunSynthesizeImprovements(
         indent=2,
     )
     prompt = RenderPromptTemplate(template, {"aggregated_issues": aggregated})
-    completion = llm_client.CompleteJson(prompt)
-    payload = json.loads(completion.content)
-    customer_improvements = [
-        ImprovementItem.model_validate(item)
-        for item in payload.get("customer_improvements", [])
-    ]
-    staff_improvements = [
-        ImprovementItem.model_validate(item)
-        for item in payload.get("staff_improvements", [])
-    ]
-    return customer_improvements, staff_improvements
+    last_error: Exception | None = None
+    repair_suffix = ""
+
+    for attempt in range(MAX_SCHEMA_REPAIR_ATTEMPTS + 1):
+        try:
+            completion = llm_client.CompleteJson(prompt + repair_suffix)
+            return ParseSynthesizePayload(completion.content)
+        except (LlmClientError, ValidationError, json.JSONDecodeError) as exc:
+            last_error = exc
+            repair_suffix = (
+                "\n\nPrevious output failed schema validation. "
+                "Return ONLY valid JSON with keys customer_improvements and "
+                "staff_improvements (each an array of objects with suggestion, "
+                "related_issue, issue_summary). "
+                f"Error: {exc}"
+            )
+            LOGGER.warning(
+                "Synthesize repair attempt %s: %s",
+                attempt + 1,
+                exc,
+            )
+
+    raise AnalyzeValidationError(
+        f"Synthesize improvements failed after {MAX_SCHEMA_REPAIR_ATTEMPTS + 1} attempts: {last_error}"
+    ) from last_error
 
 
 def ReduceFindingsToReport(
     findings: list[PartialFinding],
     config: AppConfig,
     llm_client: BaseLlmClient,
+    processing_scope: ProcessingScope | None = None,
 ) -> ReportDocument:
     """Reduce all partial findings into a report document."""
     report = BuildEmptyReport()
@@ -441,6 +471,7 @@ def ReduceFindingsToReport(
     report.meta.coverage_definition_version = config.pipeline.coverage_definition_version
     report.meta.source_files = list(config.pipeline.required_files)
     report.meta.generated_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    report.meta.processing_scope = processing_scope or ProcessingScope.FULL
     report.meta.recordings = [
         RecordingMetaItem(
             source_file=meta.source_file,
@@ -532,7 +563,12 @@ def RunAnalyze(config: AppConfig, options: AnalyzeOptions) -> ReportDocument:
             future.result()
 
     findings = LoadAllPartials(workspace_dir)
-    report = ReduceFindingsToReport(findings, config, llm_client)
+    scope = (
+        ProcessingScope.SAMPLED
+        if options.max_chunks is not None
+        else ProcessingScope.FULL
+    )
+    report = ReduceFindingsToReport(findings, config, llm_client, processing_scope=scope)
     WriteReportJson(workspace_dir / "analysis" / "report.json", report)
     WriteCostMetrics(workspace_dir / "metrics" / "cost.json", llm_client)
     return report

@@ -15,6 +15,7 @@ from scripts.lib.ingest_service import RunIngest
 from scripts.lib.models import TranscriptChunk
 from scripts.lib.pipeline_service import (
     GetStepsToRun,
+    MapPipelineException,
     PipelineOptions,
     RunPipelineSteps,
     ValidateFromStep,
@@ -312,3 +313,19 @@ class TestRunPipelineCli:
         assert "--mock" in completed.stdout
         assert "--output-dir" in completed.stdout
         assert "06" in completed.stdout
+
+
+class TestMapPipelineException:
+    def test_maps_analyze_validation_error_to_exit_code_1(self) -> None:
+        from scripts.lib.analyze_service import AnalyzeValidationError
+
+        assert MapPipelineException(AnalyzeValidationError("failed")) == 1
+
+    def test_maps_config_error_to_exit_code_2(self) -> None:
+        from scripts.lib.config import ConfigError
+
+        assert MapPipelineException(ConfigError("bad config")) == 2
+
+    def test_reraises_unknown_exception(self) -> None:
+        with pytest.raises(RuntimeError):
+            MapPipelineException(RuntimeError("unexpected"))

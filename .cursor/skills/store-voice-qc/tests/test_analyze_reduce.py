@@ -10,19 +10,24 @@ import pytest
 from pydantic import ValidationError
 
 from scripts.lib.analyze_service import (
+    AnalyzeValidationError,
     LoadAllPartials,
+    ParseSynthesizePayload,
     ReduceFindingsToReport,
     ReduceSection2,
     ReduceSection3,
+    RunSynthesizeImprovements,
     WritePartial,
 )
 from scripts.lib.config import LoadAppConfig
-from scripts.lib.llm_client import MockLlmClient
+from scripts.lib.llm_client import LlmCompletionResult, MockLlmClient
 from scripts.lib.models import (
+    IssueItem,
     PartialAnalysisBatch,
     PartialFinding,
     ReportDocument,
     Section3StaffNegative,
+    Severity,
 )
 
 SKILL_ROOT = Path(__file__).resolve().parent.parent
@@ -222,3 +227,94 @@ class TestReduceReportIntegration:
         assert len(staff_issues) == 1
         assert customer_issues[0].category == "抱怨排班"
         assert staff_issues[0].category == "网络问题"
+
+
+class FlakySynthesizeMockLlmClient(MockLlmClient):
+    """Returns invalid JSON once, then valid payload on repair retry."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._synthesize_calls = 0
+
+    def CompleteJson(self, prompt: str) -> LlmCompletionResult:
+        if '"customer_issues":' in prompt:
+            self._synthesize_calls += 1
+            if self._synthesize_calls == 1:
+                return LlmCompletionResult(
+                    content='{"customer_improvements": [{"suggestion": "bad',
+                    model_used="mock-llm",
+                )
+        return super().CompleteJson(prompt)
+
+
+class TestRunSynthesizeImprovements:
+    def test_parse_synthesize_payload(self) -> None:
+        payload = json.dumps(
+            {
+                "customer_improvements": [
+                    {
+                        "suggestion": "加强培训",
+                        "related_issue": "饮品品质",
+                        "issue_summary": "顾客反馈不好喝",
+                    }
+                ],
+                "staff_improvements": [],
+            },
+            ensure_ascii=False,
+        )
+        customer, staff = ParseSynthesizePayload(payload)
+        assert len(customer) == 1
+        assert customer[0].suggestion == "加强培训"
+        assert staff == []
+
+    def test_synthesize_repairs_invalid_json(self) -> None:
+        base_config = LoadAppConfig(skill_root=SKILL_ROOT)
+        customer_issues = [
+            IssueItem(
+                category="饮品品质",
+                summary="顾客反馈饮品不好喝",
+                quote="不好喝",
+                source_file=SOURCE_FILE,
+                time_range="17:40:10-17:40:20",
+                severity=Severity.MEDIUM,
+                speaker="customer",
+            )
+        ]
+        staff_issues: list[IssueItem] = []
+        customer, staff = RunSynthesizeImprovements(
+            customer_issues,
+            staff_issues,
+            base_config,
+            FlakySynthesizeMockLlmClient(),
+        )
+        assert len(customer) >= 1
+        assert len(staff) >= 1
+
+    def test_synthesize_raises_after_exhausted_repairs(self) -> None:
+        class AlwaysBadJsonClient(MockLlmClient):
+            def CompleteJson(self, prompt: str) -> LlmCompletionResult:
+                if '"customer_issues":' in prompt:
+                    return LlmCompletionResult(
+                        content='{"customer_improvements": [',
+                        model_used="mock-llm",
+                    )
+                return super().CompleteJson(prompt)
+
+        base_config = LoadAppConfig(skill_root=SKILL_ROOT)
+        with pytest.raises(AnalyzeValidationError):
+            RunSynthesizeImprovements(
+                [
+                    IssueItem(
+                        category="饮品品质",
+                        summary="测试",
+                        quote="测试",
+                        source_file=SOURCE_FILE,
+                        time_range="17:40:10-17:40:20",
+                        severity=Severity.MEDIUM,
+                        speaker="customer",
+                    )
+                ],
+                [],
+                base_config,
+                AlwaysBadJsonClient(),
+            )

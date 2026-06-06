@@ -1,5 +1,14 @@
-# 门店语音质检 Agent Skill — Python 依赖
-# 安装：conda activate langchain-learn && pip install -r requirements.txt
+# 门店语音质检 Agent Skill — Python 依赖（与本地 langchain-learn 开发环境对齐）
+#
+# 乙方安装（必须在 conda 虚拟环境内）：
+#   conda activate langchain-learn
+#   conda install -c conda-forge pango cairo -y    # PDF 原生库，装在 env 内
+#   pip install -r requirements.txt
+#   python scripts/verify_env.py                     # 验收依赖
+#   pytest tests/ -v                               # 验收功能
+#
+# 精确复现（可选，含全部传递依赖版本）：
+#   pip install -r config/requirements-skill-lock.txt
 
 # 结构化校验
 pydantic==2.12.5

@@ -88,9 +88,17 @@ def LoadAppConfig(
 ) -> AppConfig:
     """Load application configuration from .env and settings.yaml."""
     root = skill_root or GetSkillRoot()
-    resolved_env = env_file or root / "config" / ".env"
-    if resolved_env.is_file():
-        load_dotenv(resolved_env)
+    resolved_env = env_file
+    env_candidates = (
+        [resolved_env]
+        if resolved_env is not None
+        else [root / ".env", root / "config" / ".env"]
+    )
+    loaded_env: Path | None = None
+    for candidate in env_candidates:
+        if candidate.is_file():
+            load_dotenv(candidate, override=True)
+            loaded_env = candidate
 
     settings_path = root / "config" / "settings.yaml"
     settings = LoadYamlSettings(settings_path)
@@ -180,5 +188,5 @@ def LoadAppConfig(
                 "https://api.openai.com/v1/chat/completions",
             ),
         ),
-        env_path=resolved_env if resolved_env.is_file() else None,
+        env_path=loaded_env,
     )

@@ -46,6 +46,12 @@ def BuildArgumentParser() -> argparse.ArgumentParser:
         default=None,
         help="Override validate_result.json path",
     )
+    parser.add_argument(
+        "--baseline",
+        type=Path,
+        default=None,
+        help="Baseline report.md for Phase5-3 heading stability comparison",
+    )
     return parser
 
 
@@ -71,6 +77,7 @@ def Main(argv: list[str] | None = None) -> int:
             report_markdown_path=args.report_md.resolve(),
             template_path=args.template_path.resolve() if args.template_path else None,
             result_path=args.result_path.resolve() if args.result_path else None,
+            baseline_report_path=args.baseline.resolve() if args.baseline else None,
         )
     except ValidateReportError as exc:
         LOGGER.error("%s", exc)

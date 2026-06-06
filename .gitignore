@@ -8,4 +8,8 @@ __pycache__/
 htmlcov/
 *.pyc
 .cursor/skills/store-voice-qc/output/
+.cursor/skills/store-voice-qc/output_run1/
 .cursor/skills/store-voice-qc/workspace/
+.cursor/skills/store-voice-qc/.env
+.cursor/skills/store-voice-qc/config/.env
+.cursor/skills/store-voice-qc/.coverage*

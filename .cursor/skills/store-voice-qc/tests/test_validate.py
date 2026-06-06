@@ -12,6 +12,7 @@ from scripts.lib.config import LoadAppConfig
 from scripts.lib.models import ParseReportDict
 from scripts.lib.render_service import RenderReportMarkdown, RunRender
 from scripts.lib.validate_service import (
+    CompareHeadingBaseline,
     ComputeHeadingTreeHash,
     RunValidate,
     ValidateReportMarkdown,
@@ -92,6 +93,53 @@ class TestValidateReport:
 
         tree = ExtractHeadingTree(markdown)
         assert ComputeHeadingTreeHash(tree) == ComputeHeadingTreeHash(tree)
+
+    def test_compare_heading_baseline_matches(self, tmp_path: Path) -> None:
+        report = ParseReportDict(
+            json.loads((FIXTURES_DIR / "empty_report.json").read_text(encoding="utf-8"))
+        )
+        report_md = tmp_path / "report.md"
+        markdown = RenderReportMarkdown(report, SKILL_ROOT / "report-template.md")
+        report_md.write_text(markdown, encoding="utf-8")
+        from scripts.lib.validate_service import ExtractHeadingTree
+
+        current_hash = ComputeHeadingTreeHash(ExtractHeadingTree(markdown))
+        stable, baseline_hash = CompareHeadingBaseline(report_md, current_hash)
+        assert stable is True
+        assert baseline_hash == current_hash
+
+    def test_run_validate_with_baseline(self, tmp_path: Path) -> None:
+        workspace_dir = tmp_path / "workspace"
+        output_dir = tmp_path / "output"
+        analysis_dir = workspace_dir / "analysis"
+        analysis_dir.mkdir(parents=True)
+        (analysis_dir / "report.json").write_text(
+            (FIXTURES_DIR / "empty_report.json").read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
+
+        base_config = LoadAppConfig(skill_root=SKILL_ROOT)
+        config = replace(
+            base_config,
+            pipeline=replace(
+                base_config.pipeline,
+                workspace_dir=workspace_dir,
+                output_dir=output_dir,
+            ),
+        )
+        report_md = RunRender(config=config)
+        baseline_md = tmp_path / "baseline_report.md"
+        baseline_md.write_text(report_md.read_text(encoding="utf-8"), encoding="utf-8")
+
+        result = RunValidate(
+            config=config,
+            report_markdown_path=report_md,
+            baseline_report_path=baseline_md,
+        )
+        assert result.valid is True
+        assert result.heading_stable is True
+        payload = json.loads((output_dir / "validate_result.json").read_text(encoding="utf-8"))
+        assert payload["heading_stable"] is True
 
 
 class TestValidateCli:

@@ -7,6 +7,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
 
+import httpx
+
 from scripts.lib.asr_client import AsrClientProtocol, AsrClientError, BuildAsrClient
 from scripts.lib.audio_utils import AudioToolError, ExtractAudioChunk
 from scripts.lib.chunk_planner import AudioChunkPlan, BuildChunkPlans
@@ -122,7 +124,7 @@ def TranscribeSingleChunk(
         WriteChunkJson(json_path, chunk)
         LOGGER.info("Transcribed chunk %s", plan.chunk_id)
         return plan.chunk_id, True
-    except (AsrClientError, AudioToolError, OSError, ValueError) as exc:
+    except (AsrClientError, AudioToolError, OSError, ValueError, httpx.HTTPError) as exc:
         LOGGER.error("Failed chunk %s: %s", plan.chunk_id, exc)
         failed_chunk = TranscriptChunk(
             chunk_id=plan.chunk_id,

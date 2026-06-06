@@ -1,0 +1,19 @@
+# 乙方交付：conda 环境一键复现（推荐）
+# 用法：
+#   conda env create -f environment.yml
+#   conda activate langchain-learn
+#   cd .cursor/skills/store-voice-qc
+#   python -m weasyprint --info
+
+name: langchain-learn
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.12
+  - pip
+  # WeasyPrint 原生依赖（Windows 下安装在 env 的 Library/bin，无需 MSYS2）
+  - pango
+  - cairo
+  - pip:
+      - -r requirements.txt

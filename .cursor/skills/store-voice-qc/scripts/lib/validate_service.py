@@ -47,9 +47,12 @@ class ValidateResult:
     actual_headings: list[dict[str, str | int]]
     mismatches: list[HeadingMismatch]
     errors: list[str]
+    baseline_report_path: str | None = None
+    baseline_heading_tree_hash: str | None = None
+    heading_stable: bool | None = None
 
     def ToDict(self) -> dict[str, object]:
-        return {
+        payload: dict[str, object] = {
             "valid": self.valid,
             "report_path": self.report_path,
             "template_path": self.template_path,
@@ -66,6 +69,11 @@ class ValidateResult:
             ],
             "errors": self.errors,
         }
+        if self.baseline_report_path is not None:
+            payload["baseline_report_path"] = self.baseline_report_path
+            payload["baseline_heading_tree_hash"] = self.baseline_heading_tree_hash
+            payload["heading_stable"] = self.heading_stable
+        return payload
 
 
 class ValidateReportError(Exception):
@@ -155,6 +163,20 @@ def ValidateRequiredQcSections(actual: list[HeadingNode]) -> list[str]:
     return errors
 
 
+def CompareHeadingBaseline(
+    baseline_report_path: Path,
+    current_heading_hash: str,
+) -> tuple[bool, str]:
+    """Return whether current heading hash matches a baseline report."""
+    if not baseline_report_path.is_file():
+        raise ValidateReportError(f"Baseline report not found: {baseline_report_path}")
+    baseline_tree = ExtractHeadingTree(
+        baseline_report_path.read_text(encoding="utf-8")
+    )
+    baseline_hash = ComputeHeadingTreeHash(baseline_tree)
+    return baseline_hash == current_heading_hash, baseline_hash
+
+
 def ValidateReportMarkdown(
     report_markdown_path: Path,
     template_path: Path,
@@ -200,14 +222,51 @@ def RunValidate(
     report_markdown_path: Path,
     template_path: Path | None = None,
     result_path: Path | None = None,
+    baseline_report_path: Path | None = None,
 ) -> ValidateResult:
     """Validate report markdown and write validate_result.json."""
     resolved_template = template_path or config.pipeline.template_file
     resolved_result = result_path or (config.pipeline.output_dir / "validate_result.json")
     result = ValidateReportMarkdown(report_markdown_path, resolved_template)
+
+    heading_stable: bool | None = None
+    baseline_hash: str | None = None
+    errors = list(result.errors)
+    valid = result.valid
+
+    if baseline_report_path is not None:
+        heading_stable, baseline_hash = CompareHeadingBaseline(
+            baseline_report_path,
+            result.heading_tree_hash,
+        )
+        if not heading_stable:
+            errors.append(
+                "Heading tree hash differs from baseline: "
+                f"{baseline_hash} != {result.heading_tree_hash}"
+            )
+        valid = valid and heading_stable
+        result = ValidateResult(
+            valid=valid,
+            report_path=result.report_path,
+            template_path=result.template_path,
+            heading_tree_hash=result.heading_tree_hash,
+            expected_headings=result.expected_headings,
+            actual_headings=result.actual_headings,
+            mismatches=result.mismatches,
+            errors=errors,
+            baseline_report_path=str(baseline_report_path.resolve()),
+            baseline_heading_tree_hash=baseline_hash,
+            heading_stable=heading_stable,
+        )
+
     WriteValidateResult(resolved_result, result)
     if result.valid:
         LOGGER.info("Validation passed: %s", report_markdown_path)
+        if heading_stable is True:
+            LOGGER.info(
+                "Heading baseline stable against %s",
+                baseline_report_path,
+            )
     else:
         LOGGER.error("Validation failed: %s", "; ".join(result.errors))
     return result

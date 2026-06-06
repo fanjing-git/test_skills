@@ -52,6 +52,8 @@ description: >-
 
 Skill 位于项目 `.cursor/skills/store-voice-qc/`，Cursor 自动发现项目级 Skill。
 
+**客户使用说明**见 [docs/user-guide.md](docs/user-guide.md)（环境、`.env` 配置、命令行跑批、验收标准）。
+
 ## 开发 Checklist（实现期使用，非甲方验收项）
 
 > 受控 Vibe Coding：每次仅完成 **一项**，完成后停止等待确认。
@@ -70,11 +72,11 @@ Skill 位于项目 `.cursor/skills/store-voice-qc/`，Cursor 自动发现项目�
 - [x] **Phase4-1** 05_render_report.py + tests/test_render.py
 - [x] **Phase4-2** 06_validate_report.py + tests/test_validate.py
 - [x] **Phase4-3** run_pipeline 01～06 端到端 Mock 测试 + examples.md
-- [ ] **Phase5-1** 07_export_pdf.py（weasyprint）
-- [ ] **Phase5-2** 真实 2 段 MP3 全量跑通 + examples/sample_report.md
-- [ ] **Phase5-3** 第 2 次跑通验证 heading 结构一致 + sample_report.pdf（加分）
-- [ ] **Phase6-1** 完善 README（方案、成本、限制）+ pytest 覆盖率 ≥85%
-- [ ] **Phase6-2** 乙方提交自检（无密钥、Skill 目录齐全）
+- [x] **Phase5-1** 07_export_pdf.py（weasyprint）
+- [x] **Phase5-2** 真实 2 段 MP3 全量跑通 + examples/sample_report.md
+- [x] **Phase5-3** 第 2 次跑通验证 heading 结构一致 + sample_report.pdf（加分）
+- [x] **Phase6-1** 完善 README（方案、成本、限制）+ pytest 覆盖率 ≥85%
+- [x] **Phase6-2** 乙方提交自检（无密钥、Skill 目录齐全）
 - [ ] **Phase-Web-1** `web/backend/` Django+DRF+Celery 骨架，API 编排调用 `run_pipeline.py`
 - [ ] **Phase-Web-2** `web/frontend/` Vue3 三页：上传 / 任务进度 / 报告预览+PDF
 - [ ] **Phase-Web-3** Web 与 CLI 产出一致；validate 状态一致；Web 挂掉 CLI 仍可验收

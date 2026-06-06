@@ -47,13 +47,25 @@ python scripts/06_validate_report.py output/report.md
 Get-Content output\validate_result.json -Encoding utf8
 ```
 
-## 真实 API 全量运行
+## 真实 API 全量运行（Phase5-2 验收）
 
-配置 `.env` 中的 ASR / LLM Key 后：
+配置 `.env` 中的 ASR / LLM Key 后（`copy config\.env.example .env`）：
 
 ```powershell
-python scripts/run_pipeline.py --input-dir E:\test_skills\recordings
+conda activate langchain-learn
+cd E:\test_skills\.cursor\skills\store-voice-qc
+
+# 全量 9h（约 2～6 小时，支持断点续跑）
+python scripts/run_pipeline.py --input-dir E:\test_skills\recordings --resume
+
+# 验收
+python scripts/06_validate_report.py output/report.md
+python scripts/08_copy_sample_report.py output/report.md
+python scripts/07_export_pdf.py output/report.md   # 可选
 ```
+
+预期：`processing_scope=full`，`validate_result.json` 中 `valid: true`，
+`examples/sample_report.md` 已生成（脱敏副本，可提交 Git）。
 
 长音频（约 9h）建议：
 
@@ -96,6 +108,26 @@ python scripts/run_pipeline.py `
 ```powershell
 pytest tests/ -v
 ```
+
+## PDF 导出（加分项，可选）
+
+**依赖均在 `conda activate langchain-learn` 内安装：**
+
+```powershell
+conda activate langchain-learn
+conda install -c conda-forge pango cairo -y
+pip install -r requirements.txt
+python -m weasyprint --info
+```
+
+或使用 `environment.yml` 一键创建环境（见 README）。
+
+```powershell
+python scripts/07_export_pdf.py output/report.md
+```
+
+- 成功：生成 `output/report.pdf`
+- 失败：**不修改** `report.md`，错误写入 `output/pdf_error.log`，脚本 exit 1
 
 ## 在 Cursor 中加载 Skill
 
